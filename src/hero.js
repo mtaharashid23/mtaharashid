@@ -1,7 +1,7 @@
 // Hero: per-character variable type that feels the cursor and the scroll, the
 // load choreography, and the scroll-out of the portrait.
 import { gsap } from './motion.js';
-import { $, $$, clamp, finePointer, reduceMotion, bus } from './env.js';
+import { $, $$, clamp, finePointer, reduceMotion } from './env.js';
 import { scroll } from './scroll.js';
 import { pointer } from './cursor.js';
 
@@ -23,9 +23,9 @@ export function splitChars(root) {
   return chars;
 }
 
-export function proximityType(chars, opts, twins = null) {
+export function proximityType(chars, opts) {
   const o = Object.assign({ radius: 220, wghtBase: 760, wghtNear: 250, wdthBase: 112, wdthNear: 80, velocity: true }, opts);
-  const state = chars.map((el, i) => ({ el, twin: twins ? twins[i] : null, cx: 0, cy: 0, wght: o.wghtBase, wdth: o.wdthBase }));
+  const state = chars.map((el) => ({ el, cx: 0, cy: 0, wght: o.wghtBase, wdth: o.wdthBase }));
   const field = {
     o, state, active: false,
     measure() {
@@ -68,10 +68,8 @@ function startTicker() {
         s.wght += (tw - s.wght) * 0.16;
         s.wdth += (td - s.wdth) * 0.16;
         if (Math.abs(tw - s.wght) > 0.2 || Math.abs(td - s.wdth) > 0.05) {
-          const w = s.wght.toFixed(1), d = s.wdth.toFixed(2);
-          s.el.style.setProperty('--wght', w);
-          s.el.style.setProperty('--wdth', d);
-          if (s.twin) { s.twin.style.setProperty('--wght', w); s.twin.style.setProperty('--wdth', d); }
+          s.el.style.setProperty('--wght', s.wght.toFixed(1));
+          s.el.style.setProperty('--wdth', s.wdth.toFixed(2));
         }
       });
     });
@@ -84,18 +82,10 @@ export function initHero() {
   const heroName = $('#heroName');
   const chars = splitChars(heroName);
   const mobile = !window.matchMedia('(min-width: 880px)').matches;
-  // x-ray twin of the name: navy fill + cyan stroke, masked by the lens
-  const xray = heroName.cloneNode(true);
-  xray.id = 'heroNameXray';
-  xray.classList.add('hero-name--xray');
-  xray.setAttribute('aria-hidden', 'true');
-  $$('[id]', xray).forEach((n) => n.removeAttribute('id'));
-  heroName.after(xray);
-  const twins = $$('.ch', xray);
   const field = proximityType(chars, {
     radius: Math.max(180, window.innerWidth * 0.16),
     wghtBase: 760, wghtNear: 220, wdthBase: mobile ? 92 : 112, wdthNear: mobile ? 70 : 78,
-  }, twins);
+  });
 
   const contactTitle = $('#contactTitle');
   const contactChars = splitChars(contactTitle);
@@ -105,50 +95,40 @@ export function initHero() {
     gsap.set(chars, { yPercent: 115 });
     gsap.set($$('[data-hero-meta]'), { yPercent: 110 });
     gsap.set(['[data-hero-intro]', '[data-hero-actions]'], { y: 32, autoAlpha: 0 });
+    gsap.set('.hero-portrait-cap', { autoAlpha: 0 });
     gsap.set($$('.nav > *'), { y: -14, autoAlpha: 0 });
     // portrait drifts, foot fades
     gsap.to('#heroPortrait', { yPercent: 18, scale: 0.95, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
     gsap.to('#heroFoot', { autoAlpha: 0, y: -24, ease: 'none', scrollTrigger: { trigger: '#hero', start: '55% top', end: 'bottom top', scrub: true } });
-    gsap.to(['#heroName', '#heroNameXray'], { yPercent: -12, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
+    gsap.to('#heroName', { yPercent: -12, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
   } else {
     field.measure(); contactField.measure();
   }
 
   window.addEventListener('resize', () => { field.measure(); contactField.measure(); });
 
-  // lens mask position on the twin (set per frame by the hero stage)
-  const setLens = (x, y, r, strength) => {
-    const rect = xray.getBoundingClientRect();
-    xray.style.setProperty('--lx', (x - rect.left).toFixed(1) + 'px');
-    xray.style.setProperty('--ly', (y - rect.top).toFixed(1) + 'px');
-    xray.style.setProperty('--lo', strength.toFixed(3));
-  };
-  bus.on('lens', (l) => { if (xray.classList.contains('is-on')) setLens(l.x, l.y, l.r, l.strength); });
-
   return {
-    chars, contactChars, field, contactField, xray,
+    chars, contactChars, field, contactField,
     activate() {
       field.measure(); field.active = true;
       contactField.measure(); contactField.active = true;
-      xray.classList.add('is-on');
       startTicker();
     },
   };
 }
 
-// Load choreography. Returns the timeline so the loader can overlap it.
-export function heroIntro({ quick = false } = {}) {
+// Load choreography.
+export function heroIntro() {
   const chars = $$('#heroName .ch');
   const frame = $('#portraitFrame');
   const img = $('#portraitImg');
-  const k = quick ? 0.6 : 1;
   const tl = gsap.timeline({ defaults: { ease: 'expoOut' } });
-  tl.to(chars, { yPercent: 0, duration: 1.4 * k, stagger: { each: 0.028 * k, from: 'start' } }, 0)
-    .to(frame, { clipPath: 'inset(0% 0 0 0)', duration: 1.5 * k, ease: 'expoOut' }, 0.15 * k)
-    .fromTo(img, { scale: 1.22 }, { scale: 1, duration: 1.8 * k, ease: 'expoOut' }, 0.15 * k)
-    .to($$('[data-hero-meta]'), { yPercent: 0, duration: 1 * k, stagger: 0.1 * k }, 0.4 * k)
-    .to(['[data-hero-intro]', '[data-hero-actions]'], { y: 0, autoAlpha: 1, duration: 1.1 * k, stagger: 0.12 * k }, 0.6 * k)
-    .to($$('.nav > *'), { y: 0, autoAlpha: 1, duration: 0.9 * k, stagger: 0.06 * k }, 0.7 * k);
-  bus.emit('hero:intro', tl);
+  tl.to(chars, { yPercent: 0, duration: 1.4, stagger: { each: 0.028, from: 'start' } }, 0)
+    .to(frame, { clipPath: 'inset(0% 0 0 0)', duration: 1.5, ease: 'expoOut' }, 0.15)
+    .fromTo(img, { scale: 1.22 }, { scale: 1, duration: 1.8, ease: 'expoOut' }, 0.15)
+    .to('.hero-portrait-cap', { autoAlpha: 1, duration: 0.9 }, 0.6)
+    .to($$('[data-hero-meta]'), { yPercent: 0, duration: 1, stagger: 0.1 }, 0.4)
+    .to(['[data-hero-intro]', '[data-hero-actions]'], { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.12 }, 0.6)
+    .to($$('.nav > *'), { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.06 }, 0.7);
   return tl;
 }

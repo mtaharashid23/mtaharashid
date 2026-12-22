@@ -11,7 +11,7 @@ const path = require('path');
   await page.addInitScript(() => { try { localStorage.setItem('mtbr-sound', 'off'); } catch (e) {} });
   await page.goto('http://127.0.0.1:4740/index.html', { waitUntil: 'load' });
   await page.waitForTimeout(3200);
-  await page.addStyleTag({ content: '.cursor, .grain, .nav, .hero-foot, .hero-portrait-cap { display: none !important; } .avail-dot { animation: none !important; } .hero-name { bottom: 14vh !important; font-size: 10.1vw !important; } .hero-portrait { top: 8vh !important; width: 34vw !important; } .hero-meta { padding-top: 1.5rem; }' });
+  await page.addStyleTag({ content: '.cursor, .grain, .nav, .hero-foot, .hero-portrait-cap { display: none !important; } .avail-dot::after { display: none !important; } .hero-name { bottom: 14vh !important; font-size: 10.1vw !important; } .hero-portrait { top: 8vh !important; width: 34vw !important; } .hero-meta { padding-top: 1.5rem; }' });
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(ROOT, 'img', 'og-2.jpg'), type: 'jpeg', quality: 88 });
   await browser.close(); srv.kill();

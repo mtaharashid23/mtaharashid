@@ -109,7 +109,7 @@ print(${JSON.stringify(out)}, S.size)
     const sec = [];
     const stackTop = await page.evaluate(() => window.scrollY + document.getElementById('stack').getBoundingClientRect().top);
     for (const p of [0.08, 0.3, 0.55, 0.95]) {
-      await page.evaluate((y) => window.__mtbr.scroll.lenis.scrollTo(y, { immediate: true, force: true }), stackTop + p * window_h(page) * 1.9);
+      await page.evaluate((y) => window.__mtbr.scroll.lenis.scrollTo(y, { immediate: true, force: true }), stackTop + p * window_h(page) * 1.5);
       await page.waitForTimeout(1100);
       sec.push(path.join(OUT, `desktop-stack-${Math.round(p * 100)}.png`)); await page.screenshot({ path: sec[sec.length - 1] });
     }

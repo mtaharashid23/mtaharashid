@@ -10,6 +10,7 @@ export function initNav() {
   const html = document.documentElement;
   let lastY = 0;
   let menuOpen = false;
+  let onLight = false; // is the section under the nav a light one
 
   bus.on('frame', ({ y }) => {
     if (menuOpen) return;
@@ -32,7 +33,8 @@ export function initNav() {
       trigger: sec, start: 'top 48px', end: 'bottom 48px',
       onToggle: (self) => {
         if (!self.isActive) return;
-        html.classList.toggle('is-light', sec.dataset.theme === 'light');
+        onLight = sec.dataset.theme === 'light';
+        if (!menuOpen) html.classList.toggle('is-light', onLight);
         links.forEach((l) => l.classList.toggle('is-active', l.getAttribute('href') === '#' + sec.id));
       },
     });
@@ -42,10 +44,9 @@ export function initNav() {
   const menu = $('#menu');
   const burger = $('#navBurger');
   const menuTl = gsap.timeline({ paused: true })
-    .set(menu, { visibility: 'visible' })
-    .to(menu, { clipPath: 'inset(0 0 0% 0)', duration: 0.9, ease: 'expoInOut' })
-    .to($$('[data-menu-link] span', menu), { y: 0, duration: 1, stagger: 0.07 }, '-=0.45')
-    .from($$('.menu-foot > *', menu), { y: 16, autoAlpha: 0, duration: 0.7, stagger: 0.08 }, '-=0.7');
+    .to(menu, { clipPath: 'inset(0 0 0% 0)', duration: 0.8, ease: 'expoOut' })
+    .to($$('[data-menu-link] span', menu), { y: 0, duration: 0.9, stagger: 0.06 }, 0.18)
+    .from($$('.menu-foot > *', menu), { y: 16, autoAlpha: 0, duration: 0.7, stagger: 0.08 }, 0.4);
   const openMenu = () => {
     menuOpen = true; menu.classList.add('is-open'); menu.setAttribute('aria-hidden', 'false');
     burger.setAttribute('aria-expanded', 'true'); burger.setAttribute('aria-label', 'Close menu');
@@ -56,12 +57,15 @@ export function initNav() {
     if (!menuOpen) return;
     menuOpen = false; menu.setAttribute('aria-hidden', 'true');
     burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Open menu');
+    html.classList.toggle('is-light', onLight);
     scroll.start(); ScrollTrigger.update();
     menuTl.timeScale(1.6).reverse().eventCallback('onReverseComplete', () => menu.classList.remove('is-open'));
   };
   burger.addEventListener('click', () => (menuOpen ? closeMenu() : openMenu()));
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
   bus.on('anchor', closeMenu);
+  // the menu and its button only exist below 880px
+  window.matchMedia('(min-width: 880px)').addEventListener('change', (e) => { if (e.matches) closeMenu(); });
 
   // sound toggle
   const toggle = $('#soundToggle');

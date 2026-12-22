@@ -22,12 +22,17 @@ export function initCursor() {
   const el = $('#cursor');
   if (!el || !finePointer || reduceMotion) return;
   document.body.classList.add('has-cursor');
-  const xTo = gsap.quickTo(el, 'x', { duration: 0.32, ease: 'power3' });
-  const yTo = gsap.quickTo(el, 'y', { duration: 0.32, ease: 'power3' });
+  // the dot is the pointer, so it never lags; only the ring trails behind it
+  const at = $('.cursor-at', el), trail = $('.cursor-trail', el);
+  const setX = gsap.quickSetter(at, 'x', 'px'), setY = gsap.quickSetter(at, 'y', 'px');
+  const xTo = gsap.quickTo(trail, 'x', { duration: 0.32, ease: 'power3' });
+  const yTo = gsap.quickTo(trail, 'y', { duration: 0.32, ease: 'power3' });
   let hidden = true;
   window.addEventListener('pointermove', (e) => {
-    xTo(e.clientX); yTo(e.clientY);
-    if (hidden) { hidden = false; el.classList.remove('is-hidden'); }
+    const { clientX: x, clientY: y } = e;
+    setX(x); setY(y);
+    // on entry the ring starts where the pointer is instead of flying in from the corner
+    if (hidden) { hidden = false; xTo(x, x); yTo(y, y); el.classList.remove('is-hidden'); } else { xTo(x); yTo(y); }
   }, { passive: true });
   document.addEventListener('mouseleave', () => { hidden = true; el.classList.add('is-hidden'); });
   window.addEventListener('pointerdown', () => el.classList.add('is-down'));

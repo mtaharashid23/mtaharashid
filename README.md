@@ -46,7 +46,7 @@ React and Vue in front. Laravel and Node behind.
 ## Journey
 
 ```
-Hero          name at 10.4vw with cursor-proximity weight, portrait under the type
+Hero          name at 10.1vw with cursor-proximity weight, portrait under the type
 Manifesto     pinned, words fill as you scroll
 Front / Back  pinned split stage that resolves into one line
 Record        five roles, 2022 → 2026, the centred year fills solid

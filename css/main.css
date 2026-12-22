@@ -297,7 +297,7 @@ section { position: relative; }
   z-index: 3;
   font-family: var(--font-display);
   font-weight: 760; font-stretch: 112%;
-  font-size: clamp(2.6rem, 10.4vw, 11.6rem);
+  font-size: clamp(2.6rem, 10.1vw, 11.6rem); /* line 1 at its widest is 9.01em: it must fit between the gutters */
   line-height: .9; letter-spacing: -0.04em;
   font-kerning: none; text-rendering: optimizeSpeed;
   pointer-events: none;
@@ -422,6 +422,7 @@ section { position: relative; }
 .contact-title {
   font-family: var(--font-display); font-weight: 800; font-stretch: 118%;
   font-size: clamp(3.6rem, 15.5vw, 17rem); line-height: .86; letter-spacing: -0.045em;
+  white-space: nowrap; /* letters change width as they animate; never let that rewrap the line */
   font-kerning: none; text-rendering: optimizeSpeed;
   overflow: clip; padding: .05em 0;
 }
@@ -484,7 +485,7 @@ html.is-light .cursor-ring { border-color: rgba(17, 17, 19, .5); }
   .hero { padding-top: calc(6.5rem + var(--safe-top)); min-height: 100svh; display: flex; flex-direction: column; }
   .hero-meta { order: 1; }
   .hero-portrait { order: 2; position: relative; right: auto; top: auto; width: 72vw; max-width: 380px; min-width: 0; margin: 1.4rem 0 0 auto; z-index: 2; }
-  .hero-name { order: 3; position: relative; left: auto; right: auto; bottom: auto; margin-top: -24vw; font-size: clamp(2.5rem, 11.6vw, 4.6rem); font-stretch: 92%; }
+  .hero-name { order: 3; position: relative; left: auto; right: auto; bottom: auto; margin-top: -24vw; font-size: clamp(2.2rem, 11.6vw, 4.6rem); font-stretch: 92%; }
   .hero-foot { order: 4; }
   .hero-portrait-cap { display: none; }
   .hero-name .ch { font-variation-settings: 'wght' var(--wght, 760), 'wdth' var(--wdth, 92); }
@@ -493,7 +494,7 @@ html.is-light .cursor-ring { border-color: rgba(17, 17, 19, .5); }
   .hero-intro { font-size: 1rem; }
 
   .manifesto-text { max-width: 20ch; }
-  .contact-title { font-size: clamp(3.4rem, 17vw, 6rem); }
+  .contact-title { font-size: clamp(2.7rem, 15.1vw, 6rem); }
   .foot-col--end { grid-column: 1 / -1; }
 }
 

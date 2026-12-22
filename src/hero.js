@@ -95,6 +95,7 @@ export function initHero() {
     gsap.set(chars, { yPercent: 115 });
     gsap.set($$('[data-hero-meta]'), { yPercent: 110 });
     gsap.set(['[data-hero-intro]', '[data-hero-actions]'], { y: 32, autoAlpha: 0 });
+    gsap.set('.hero-portrait-cap', { autoAlpha: 0 });
     gsap.set($$('.nav > *'), { y: -14, autoAlpha: 0 });
     // portrait drifts, foot fades
     gsap.to('#heroPortrait', { yPercent: 18, scale: 0.95, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
@@ -116,18 +117,18 @@ export function initHero() {
   };
 }
 
-// Load choreography. Returns the timeline so the loader can overlap it.
-export function heroIntro({ quick = false } = {}) {
+// Load choreography.
+export function heroIntro() {
   const chars = $$('#heroName .ch');
   const frame = $('#portraitFrame');
   const img = $('#portraitImg');
-  const k = quick ? 0.6 : 1;
   const tl = gsap.timeline({ defaults: { ease: 'expoOut' } });
-  tl.to(chars, { yPercent: 0, duration: 1.4 * k, stagger: { each: 0.028 * k, from: 'start' } }, 0)
-    .to(frame, { clipPath: 'inset(0% 0 0 0)', duration: 1.5 * k, ease: 'expoOut' }, 0.15 * k)
-    .fromTo(img, { scale: 1.22 }, { scale: 1, duration: 1.8 * k, ease: 'expoOut' }, 0.15 * k)
-    .to($$('[data-hero-meta]'), { yPercent: 0, duration: 1 * k, stagger: 0.1 * k }, 0.4 * k)
-    .to(['[data-hero-intro]', '[data-hero-actions]'], { y: 0, autoAlpha: 1, duration: 1.1 * k, stagger: 0.12 * k }, 0.6 * k)
-    .to($$('.nav > *'), { y: 0, autoAlpha: 1, duration: 0.9 * k, stagger: 0.06 * k }, 0.7 * k);
+  tl.to(chars, { yPercent: 0, duration: 1.4, stagger: { each: 0.028, from: 'start' } }, 0)
+    .to(frame, { clipPath: 'inset(0% 0 0 0)', duration: 1.5, ease: 'expoOut' }, 0.15)
+    .fromTo(img, { scale: 1.22 }, { scale: 1, duration: 1.8, ease: 'expoOut' }, 0.15)
+    .to('.hero-portrait-cap', { autoAlpha: 1, duration: 0.9 }, 0.6)
+    .to($$('[data-hero-meta]'), { yPercent: 0, duration: 1, stagger: 0.1 }, 0.4)
+    .to(['[data-hero-intro]', '[data-hero-actions]'], { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.12 }, 0.6)
+    .to($$('.nav > *'), { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.06 }, 0.7);
   return tl;
 }

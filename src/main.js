@@ -1,4 +1,4 @@
-// Entry: boot order matters. Scroll is stopped until the loader lets go.
+// Entry: boot order matters.
 import { reduceMotion, $$ } from './env.js';
 import { gsap, ScrollTrigger } from './motion.js';
 import { initScroll, scroll } from './scroll.js';
@@ -6,16 +6,15 @@ import { initCursor, initMagnetic } from './cursor.js';
 import { initSound } from './sound.js';
 import { initNav } from './nav.js';
 import { initHero, heroIntro, measureFields } from './hero.js';
-import { runLoader } from './preloader.js';
 import { initReveals } from './reveals.js';
 import { initSections } from './sections.js';
 
 const initSoundRef = initSound();
 initScroll();
-scroll.stop();
 initCursor();
 initMagnetic();
 const hero = initHero();
+document.documentElement.classList.add('is-ready'); // start positions are set, the hero can show
 window.__mtbr = { hero, ScrollTrigger, scroll, sound: initSoundRef };
 
 // ScrollTriggers are created in document order so pin spacing is accounted for correctly.
@@ -24,15 +23,8 @@ document.fonts.ready.then(() => {
   initReveals();
   initNav();
   ScrollTrigger.refresh();
-  runLoader({
-    onEnter(withSound, { quick = false, instant = false, at = null, offset = 0 } = {}) {
-      if (instant) { hero.activate(); ScrollTrigger.refresh(); return null; }
-      const tl = heroIntro({ quick });
-      tl.eventCallback('onComplete', () => { hero.activate(); ScrollTrigger.refresh(); });
-      if (at) at.add(tl, offset);
-      return tl;
-    },
-  });
+  if (reduceMotion) { hero.activate(); return; }
+  heroIntro().eventCallback('onComplete', () => { hero.activate(); ScrollTrigger.refresh(); });
 });
 window.addEventListener('load', () => ScrollTrigger.refresh());
 

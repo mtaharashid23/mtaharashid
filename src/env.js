@@ -12,7 +12,6 @@ const safe = (storage) => ({
   set(k, v) { try { storage.setItem(k, v); } catch (e) { /* private mode */ } },
 });
 export const store = safe(window.localStorage);
-export const session = safe(window.sessionStorage);
 
 // A tiny event bus so modules stay decoupled (sound listens to scroll, cursor, etc.).
 const listeners = new Map();

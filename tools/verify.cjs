@@ -1,6 +1,6 @@
 // Verification harness: serves the site, walks it in headless Chromium at desktop,
 // phone and reduced-motion, captures console errors, and writes contact sheets.
-// Usage: node tools/verify.js [--only=desktop|mobile|reduced] [--enter=sound|quiet]
+// Usage: node tools/verify.js [--only=desktop|mobile|reduced] [--enter=sound] [--csp]
 const { chromium, devices } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -94,16 +94,9 @@ print(${JSON.stringify(out)}, S.size)
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage(); attach(page, 'desktop');
     await page.goto(url, { waitUntil: 'load' });
-    await page.waitForTimeout(700);
-    await page.screenshot({ path: path.join(OUT, 'desktop-loader-a.png') });
-    await page.waitForTimeout(1300);
-    await page.screenshot({ path: path.join(OUT, 'desktop-loader-b.png') });
-    await page.waitForSelector('#loaderEnter.is-ready', { timeout: 15000 }).catch(() => errors.push('[desktop] enter buttons never became ready'));
+    if (args.enter === 'sound') await page.click('#soundToggle');
     await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(OUT, 'desktop-loader-c.png') });
-    await page.click(args.enter === 'sound' ? '#enterSound' : '#enterQuiet');
-    await page.waitForTimeout(900);
-    await page.screenshot({ path: path.join(OUT, 'desktop-enter-mid.png') });
+    await page.screenshot({ path: path.join(OUT, 'desktop-intro.png') });
     await page.waitForTimeout(2600);
     await page.mouse.move(700, 520);
     await page.waitForTimeout(400);
@@ -133,7 +126,7 @@ print(${JSON.stringify(out)}, S.size)
     await page.waitForTimeout(1600);
     sec.push(path.join(OUT, 'desktop-404.png')); await page.screenshot({ path: sec[sec.length - 1] });
     await sheet(sec, path.join(OUT, '_sheet-sections.png'), 3, 700);
-    await sheet([path.join(OUT, 'desktop-loader-a.png'), path.join(OUT, 'desktop-loader-b.png'), path.join(OUT, 'desktop-loader-c.png'), path.join(OUT, 'desktop-enter-mid.png'), path.join(OUT, 'desktop-hero.png'), ...shots], path.join(OUT, '_sheet-desktop.png'), 4, 560);
+    await sheet([path.join(OUT, 'desktop-intro.png'), path.join(OUT, 'desktop-hero.png'), ...shots], path.join(OUT, '_sheet-desktop.png'), 4, 560);
     await ctx.close();
   }
 
@@ -141,14 +134,10 @@ print(${JSON.stringify(out)}, S.size)
     const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2 });
     const page = await ctx.newPage(); attach(page, 'mobile');
     await page.goto(url, { waitUntil: 'load' });
-    await page.waitForTimeout(1600);
-    await page.screenshot({ path: path.join(OUT, 'mobile-loader.png') });
-    await page.waitForSelector('#loaderEnter.is-ready', { timeout: 15000 }).catch(() => errors.push('[mobile] enter buttons never became ready'));
-    await page.tap('#enterQuiet');
     await page.waitForTimeout(3200);
     await page.screenshot({ path: path.join(OUT, 'mobile-hero.png') });
     const shots = await walk(page, 'mobile', { steps: 18, wheel: false, settle: 900 });
-    await sheet([path.join(OUT, 'mobile-loader.png'), path.join(OUT, 'mobile-hero.png'), ...shots], path.join(OUT, '_sheet-mobile.png'), 7, 240);
+    await sheet([path.join(OUT, 'mobile-hero.png'), ...shots], path.join(OUT, '_sheet-mobile.png'), 7, 240);
     await ctx.close();
   }
 

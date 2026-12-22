@@ -37,17 +37,15 @@ React and Vue in front. Laravel and Node behind.
 
 | | Move | How it works |
 |---|---|---|
-| **01** | **The site builds itself** | The loader measures the hero's real elements and draws them as a blueprint (boxes, labels, dimension lines, a title block) before the navy ground wipes away and the real layout renders into its own outlines. |
-| **02** | **Type that feels the cursor** | Every letter of the name is variable type: weight and width follow the pointer's distance, and width also reacts to scroll velocity. |
-| **03** | **Front / Back** | Two columns held apart by a divider. Scroll fills both sides, the sides let go, the two words travel to the centre and ghost behind "One developer. The whole stack." |
-| **04** | **Reactive sound** | Synthesised with the Web Audio API, no files. An ambient bed whose filter opens with scroll velocity, ticks, thuds and whooshes on the UI. Opt-in, remembered, paused when the tab hides. |
+| **01** | **Type that feels the cursor** | Every letter of the name is variable type: weight and width follow the pointer's distance, and width also reacts to scroll velocity. |
+| **02** | **Front / Back** | Two columns held apart by a divider. Scroll fills both sides, the sides let go, the two words travel to the centre and ghost behind "One developer. The whole stack." |
+| **03** | **Reactive sound** | Synthesised with the Web Audio API, no files. An ambient bed whose filter opens with scroll velocity, ticks, thuds and whooshes on the UI. Opt-in, remembered, paused when the tab hides. |
 
 <br />
 
 ## Journey
 
 ```
-Loader        the hero drafted as a blueprint, title block, "Enter with sound / Enter quietly"
 Hero          name at 10.4vw with cursor-proximity weight, portrait under the type
 Manifesto     pinned, words fill as you scroll
 Front / Back  pinned split stage that resolves into one line
@@ -65,7 +63,7 @@ Contact       "Let's build." with proximity type, copy-to-clipboard, Karachi tim
 |---|---|---|
 | Markup | Semantic HTML, no framework | Real `<h1>`, lists and links. Reads without JS. |
 | Type | Archivo Variable (wdth 62–125), Geist, Geist Mono, Instrument Serif Italic | Self-hosted, subset, preloaded. The width axis is what the scroll bends. |
-| Motion | GSAP 3.15: ScrollTrigger, SplitText, Observer, CustomEase, DrawSVG | Expo and quart curves only. |
+| Motion | GSAP 3.15: ScrollTrigger, SplitText, Observer, CustomEase | Expo and quart curves only. |
 | Scroll | Lenis 1.3 | Weighted scroll, one velocity bus shared with type, nav and sound. |
 | Sound | Web Audio API | Zero assets, created inside the user's click. |
 | Build | esbuild | `src/` → `js/app.js`. |
@@ -81,7 +79,7 @@ index.html              the page (JSON-LD Person)
 css/main.css            tokens, type ramp, themes, every section, responsive, reduced motion
 js/app.js               built entry            <- do not edit
 js/head.js              pre-paint: js class, sound preference, analytics queue
-src/                    source: main, env, motion, scroll, cursor, sound, nav, hero, preloader,
+src/                    source: main, env, motion, scroll, cursor, sound, nav, hero,
                         reveals, sections
 data/works.js           case content, not used by the page at the moment
 img/work/               client work images, not used by the page at the moment
@@ -111,7 +109,7 @@ npm run verify     # headless walk, screenshots in tools/out, console errors in 
 ## Craft notes
 
 - **Performance.** Only `transform`, `opacity` and `clip-path` animate. Fonts are subset and preloaded.
-- **Accessibility.** `prefers-reduced-motion` removes the loader, the pins and the sound prompt; every word stays readable. The sound control is a pressed button with a label. Meta text clears 4.5:1 on both grounds.
+- **Accessibility.** `prefers-reduced-motion` removes the intro and the pins; every word stays readable. The sound control is a pressed button with a label. Meta text clears 4.5:1 on both grounds.
 - **Security.** Content Security Policy with no inline script or style, HSTS, COOP, `nosniff`, `frame-ancestors 'none'`. No forms, no third-party scripts except Vercel's own analytics.
 - **SEO.** Canonical, Open Graph, JSON-LD Person, sitemap, robots, `llms.txt`.
 

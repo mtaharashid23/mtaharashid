@@ -38,7 +38,7 @@ React and Vue in front. Laravel and Node behind.
 | | Move | How it works |
 |---|---|---|
 | **01** | **Type that feels the cursor** | Every letter of the name is variable type: weight and width follow the pointer's distance, and width also reacts to scroll velocity. |
-| **02** | **Front / Back** | Two columns held apart by a divider. Scroll fills both sides, the sides let go, the two words travel to the centre and ghost behind "One developer. The whole stack." |
+| **02** | **Front / Back** | Two columns held apart by a divider. The lists rise in, the sides let go, the two words meet in the centre, then make room for "One developer. The whole stack." |
 | **03** | **Reactive sound** | Synthesised with the Web Audio API, no files. An ambient bed whose filter opens with scroll velocity, ticks, thuds and whooshes on the UI. Opt-in, remembered, paused when the tab hides. |
 
 <br />

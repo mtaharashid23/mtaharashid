@@ -1,7 +1,6 @@
 // Environment flags and tiny helpers shared by every module.
 export const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-export const isDesktop = () => window.matchMedia('(min-width: 880px)').matches;
 export const $ = (s, c = document) => c.querySelector(s);
 export const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
 export const clamp = (min, max, v) => Math.min(max, Math.max(min, v));

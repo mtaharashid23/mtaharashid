@@ -1,7 +1,8 @@
 // Section behaviours: manifesto word fill, the front/back split stage,
 // the record's parallax years, the Karachi clock with the visitor's offset.
 import { gsap, ScrollTrigger } from './motion.js';
-import { $, $$, reduceMotion, isDesktop } from './env.js';
+import { $, $$, reduceMotion } from './env.js';
+import { measureFields } from './hero.js';
 import { sound } from './sound.js';
 
 function wrapWords(node, out) {
@@ -27,7 +28,7 @@ export function initManifesto() {
   if (reduceMotion) { words.forEach((w) => w.classList.add('is-on')); return; }
   let lastOn = -1;
   ScrollTrigger.create({
-    trigger: '#manifesto', start: 'top top', end: '+=120%', pin: '.manifesto-pin', pinSpacing: true, scrub: true,
+    trigger: '#manifesto', start: 'top top', end: '+=120%', pin: '.manifesto-pin', pinSpacing: true, scrub: true, refreshPriority: 2,
     onUpdate: (self) => {
       const on = Math.floor(gsap.utils.mapRange(0.05, 0.88, 0, words.length, self.progress));
       if (on === lastOn) return;
@@ -41,11 +42,26 @@ export function initRecord() {
   $$('[data-job]')[0]?.classList.add('is-current');
   if (reduceMotion) return;
   $$('[data-job]').forEach((job) => {
-    gsap.fromTo($('.job-year', job), { xPercent: -6 }, { xPercent: 6, ease: 'none', scrollTrigger: { trigger: job, start: 'top bottom', end: 'bottom top', scrub: true } });
+    gsap.fromTo($('.job-year', job), { xPercent: 0 }, { xPercent: 7, ease: 'none', scrollTrigger: { trigger: job, start: 'top bottom', end: 'bottom top', scrub: true } });
     gsap.from($$('.job-body > *', job), { autoAlpha: 0, y: 22, duration: 1, stagger: 0.07, scrollTrigger: { trigger: job, start: 'top 86%', once: true } });
-    // the year fills in while its row is the one in the middle of the screen
-    ScrollTrigger.create({ trigger: job, start: 'top 62%', end: 'bottom 38%', toggleClass: { targets: job, className: 'is-focus' } });
   });
+  // one year is filled at a time: the row closest to the middle of the screen
+  const jobs = $$('[data-job]');
+  let focused = null;
+  const focus = () => {
+    const mid = window.innerHeight / 2;
+    let best = null, bestD = Infinity;
+    jobs.forEach((job) => {
+      const r = job.getBoundingClientRect();
+      const d = Math.abs(r.top + r.height / 2 - mid);
+      if (d < bestD) { bestD = d; best = job; }
+    });
+    if (best === focused) return;
+    focused && focused.classList.remove('is-focus');
+    best.classList.add('is-focus');
+    focused = best;
+  };
+  ScrollTrigger.create({ trigger: '#jobs', start: 'top bottom', end: 'bottom top', onUpdate: focus, onRefresh: focus });
 }
 
 export function initClock() {
@@ -68,65 +84,58 @@ export function initContact() {
   if (reduceMotion) return;
   gsap.from('#contactTitle .ch', {
     yPercent: 110, duration: 1.4, stagger: 0.035, ease: 'expoOut',
+    onComplete: measureFields, // the letters were below the line when they were last measured
     scrollTrigger: { trigger: '#contact', start: 'top 70%', once: true },
   });
 }
 
-// Front / Back: two columns held apart by a divider, resolved by scroll into one line.
+// Front / Back: the lists rise in as the section arrives. On desktop the stage then
+// pins: the lists let go, the two words meet side by side, and leave for one line.
 export function initStack() {
   const pin = $('#stackPin');
-  if (!pin) return;
-  const front = $('.stack-col--front'), back = $('.stack-col--back');
-  const items = [...$$('.stack-col--front .stack-list li'), ...$$('.stack-col--back .stack-list li')];
-  const notes = $$('.stack-note');
-  const divider = $('#stackDivider');
-  const label = $('.stack-divider-label');
-  const resolve = $('#stackResolve');
-  const titles = $$('.stack-title');
-  if (reduceMotion || !isDesktop()) {
-    gsap.set([items, notes, resolve, titles], { clearProps: 'all' });
-    if (!reduceMotion) {
-      gsap.from(items, { yPercent: 110, duration: 1, stagger: 0.05, scrollTrigger: { trigger: pin, start: 'top 75%', once: true } });
-      gsap.from(resolve, { autoAlpha: 0, y: 24, duration: 1, scrollTrigger: { trigger: resolve, start: 'top 90%', once: true } });
-    }
-    return;
-  }
+  if (!pin || reduceMotion) return;
+  const lists = $$('.stack-list'), notes = $$('.stack-note'), titles = $$('.stack-title');
+  const divider = $('#stackDivider'), label = $('.stack-divider-label'), resolve = $('#stackResolve');
+
   // wrap list items so they can rise out of a mask
-  items.forEach((li) => { const s = document.createElement('span'); s.className = 'stack-item'; s.textContent = li.textContent; li.textContent = ''; li.appendChild(s); });
-  const spans = $$('.stack-item');
-  gsap.set(spans, { yPercent: 115 });
-  gsap.set(resolve, { autoAlpha: 0, y: 40 });
-  const tl = gsap.timeline({
-    scrollTrigger: { trigger: '#stack', start: 'top top', end: '+=190%', pin, pinSpacing: true, scrub: 0.6, anticipatePin: 1 },
-    defaults: { ease: 'none' },
-  });
-  // 0 → 0.3: both sides fill in, alternating
-  const order = [];
-  const fl = $$('.stack-col--front .stack-item'), bl = $$('.stack-col--back .stack-item');
-  for (let i = 0; i < Math.max(fl.length, bl.length); i++) { if (fl[i]) order.push(fl[i]); if (bl[i]) order.push(bl[i]); }
-  // where the titles must travel so they meet in the middle of the stage
-  const meet = () => {
-    const pr = pin.getBoundingClientRect();
-    return titles.map((t) => {
-      const r = t.getBoundingClientRect();
-      return { x: pr.left + pr.width / 2 - (r.left + r.width / 2), y: pr.top + pr.height / 2 - (r.top + r.height / 2) };
+  lists.forEach((list) => {
+    const spans = $$('li', list).map((li) => {
+      const s = document.createElement('span'); s.className = 'stack-item'; s.textContent = li.textContent;
+      li.replaceChildren(s);
+      return s;
     });
-  };
-  tl.to(order, { yPercent: 0, duration: 0.26, stagger: 0.018, ease: 'power2.out' }, 0)
-    // the sides let go of their lists and the two words travel to the centre
-    .to([...spans, ...notes], { autoAlpha: 0, duration: 0.1, ease: 'power1.in' }, 0.42)
-    .to(label, { autoAlpha: 0, duration: 0.08 }, 0.42)
-    .to(divider, { scaleY: 0, transformOrigin: '50% 50%', duration: 0.22, ease: 'power2.inOut' }, 0.46)
-    .to(titles[0], { x: () => meet()[0].x * 0.92, y: () => meet()[0].y, duration: 0.3, ease: 'power2.inOut' }, 0.48)
-    .to(titles[1], { x: () => meet()[1].x * 0.92, y: () => meet()[1].y, duration: 0.3, ease: 'power2.inOut' }, 0.48)
-    // they meet, go quiet behind the one line
-    .to(titles, { autoAlpha: 0.1, duration: 0.14 }, 0.72)
-    .to(resolve, { autoAlpha: 1, y: 0, duration: 0.22, ease: 'power2.out' }, 0.74)
-    .to({}, { duration: 0.1 }, 0.9);
-  ScrollTrigger.addEventListener('refreshInit', () => tl.invalidate());
-  // a tick when the sides meet
-  let met = false;
-  ScrollTrigger.create({ trigger: '#stack', start: 'top top', end: '+=190%', onUpdate: (self) => { const now = self.progress > 0.74; if (now !== met) { met = now; if (now) sound.click(); } } });
+    gsap.from(spans, { yPercent: 115, duration: 1, stagger: 0.05, scrollTrigger: { trigger: list, start: 'top 88%', once: true } });
+  });
+
+  const mm = gsap.matchMedia();
+  mm.add('(max-width: 879px)', () => {
+    gsap.from(resolve, { autoAlpha: 0, y: 24, duration: 1, scrollTrigger: { trigger: resolve, start: 'top 90%', once: true } });
+  });
+  mm.add('(min-width: 880px)', () => {
+    // where each word has to go so the pair sits centred, one space apart (layout boxes, so transforms never skew it)
+    const meet = (i) => {
+      const gap = parseFloat(getComputedStyle(titles[0]).fontSize) * 0.26;
+      const [a, b] = titles.map((t) => t.offsetWidth);
+      const left = (pin.clientWidth - (a + gap + b)) / 2;
+      return { x: (i ? left + a + gap : left) - titles[i].offsetLeft, y: (pin.clientHeight - titles[i].offsetHeight) / 2 - titles[i].offsetTop };
+    };
+    let met = false;
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: '#stack', start: 'top top', end: '+=150%', pin, pinSpacing: true, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true, refreshPriority: 1,
+        // a tick when the sides meet
+        onUpdate: (self) => { const now = self.progress > 0.54; if (now !== met) { met = now; if (now) sound.click(); } },
+      },
+      defaults: { ease: 'none' },
+    });
+    tl.to([...lists, ...notes, label], { autoAlpha: 0, y: -14, duration: 0.12, ease: 'power1.in' }, 0.2)
+      .to(divider, { scaleY: 0, transformOrigin: '50% 50%', duration: 0.18, ease: 'power2.inOut' }, 0.24)
+      .to(titles, { x: (i) => meet(i).x, y: (i) => meet(i).y, duration: 0.28, ease: 'power2.inOut' }, 0.26)
+      // the pair holds for a moment, then makes room for the line
+      .to(titles, { yPercent: -70, autoAlpha: 0, duration: 0.12, ease: 'power2.in' }, 0.62)
+      .fromTo(resolve, { autoAlpha: 0, y: 44 }, { autoAlpha: 1, y: 0, duration: 0.16, ease: 'power2.out' }, 0.72)
+      .to({}, { duration: 0.12 }, 0.88);
+  });
 }
 
 export function initAbout() {
@@ -135,7 +144,9 @@ export function initAbout() {
   const pic = $('picture', photo);
   if (reduceMotion) return;
   gsap.set(pic, { clipPath: 'inset(100% 0 0 0)' });
-  gsap.to(pic, { clipPath: 'inset(0% 0 0 0)', duration: 1.5, ease: 'expoOut', scrollTrigger: { trigger: photo, start: 'top 80%', once: true } });
+  gsap.timeline({ defaults: { ease: 'expoOut' }, scrollTrigger: { trigger: photo, start: 'top 80%', once: true } })
+    .to(pic, { clipPath: 'inset(0% 0 0 0)', duration: 1.5 }, 0)
+    .fromTo($('img', pic), { scale: 1.18 }, { scale: 1, duration: 1.8 }, 0);
 }
 
 export function initCopyEmail() {

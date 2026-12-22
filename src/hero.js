@@ -23,11 +23,11 @@ export function splitChars(root) {
   return chars;
 }
 
-export function proximityType(chars, opts) {
+export function proximityType(root, chars, opts) {
   const o = Object.assign({ radius: 220, wghtBase: 760, wghtNear: 250, wdthBase: 112, wdthNear: 80, velocity: true }, opts);
   const state = chars.map((el) => ({ el, cx: 0, cy: 0, wght: o.wghtBase, wdth: o.wdthBase }));
   const field = {
-    o, state, active: false,
+    o, state, active: false, inView: false,
     measure() {
       state.forEach((s) => {
         const r = s.el.getBoundingClientRect();
@@ -38,6 +38,8 @@ export function proximityType(chars, opts) {
     reset() { state.forEach((s) => { s.el.style.removeProperty('--wght'); s.el.style.removeProperty('--wdth'); }); },
   };
   fields.push(field);
+  // letters that nobody can see do not need to move
+  new IntersectionObserver((entries) => { field.inView = entries[entries.length - 1].isIntersecting; }).observe(root);
   return field;
 }
 
@@ -50,7 +52,7 @@ function startTicker() {
     idleT += dt / 1000;
     const vAbs = Math.abs(scroll.vel);
     fields.forEach((f) => {
-      if (!f.active) return;
+      if (!f.active || !f.inView) return;
       const px = pointer.x + window.scrollX, py = pointer.y + window.scrollY;
       const velWdth = f.o.velocity ? f.o.wdthBase - vAbs * 26 : f.o.wdthBase;
       f.state.forEach((s, i) => {
@@ -82,14 +84,14 @@ export function initHero() {
   const heroName = $('#heroName');
   const chars = splitChars(heroName);
   const mobile = !window.matchMedia('(min-width: 880px)').matches;
-  const field = proximityType(chars, {
+  const field = proximityType(heroName, chars, {
     radius: Math.max(180, window.innerWidth * 0.16),
     wghtBase: 760, wghtNear: 220, wdthBase: mobile ? 92 : 112, wdthNear: mobile ? 70 : 78,
   });
 
   const contactTitle = $('#contactTitle');
   const contactChars = splitChars(contactTitle);
-  const contactField = proximityType(contactChars, { radius: Math.max(220, window.innerWidth * 0.2), wghtBase: 800, wghtNear: 300, wdthBase: 118, wdthNear: 84, velocity: false });
+  const contactField = proximityType(contactTitle, contactChars, { radius: Math.max(220, window.innerWidth * 0.2), wghtBase: 800, wghtNear: 300, wdthBase: 118, wdthNear: 84, velocity: false });
 
   if (!reduceMotion) {
     gsap.set(chars, { yPercent: 115 });

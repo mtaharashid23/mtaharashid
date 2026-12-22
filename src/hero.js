@@ -127,7 +127,11 @@ export function heroIntro() {
     .to(frame, { clipPath: 'inset(0% 0 0 0)', duration: 1.5, ease: 'expoOut' }, 0.15)
     .fromTo(img, { scale: 1.22 }, { scale: 1, duration: 1.8, ease: 'expoOut' }, 0.15)
     .to('.hero-portrait-cap', { autoAlpha: 1, duration: 0.9 }, 0.6)
-    .to($$('[data-hero-meta]'), { yPercent: 0, duration: 1, stagger: 0.1 }, 0.4)
+    .to($$('[data-hero-meta]'), {
+      yPercent: 0, duration: 1, stagger: 0.1,
+      // the line masks are only for this rise; left on, they cut the pulse around the dot
+      onComplete: () => gsap.set('.hero-meta-line', { overflow: 'visible' }),
+    }, 0.4)
     .to(['[data-hero-intro]', '[data-hero-actions]'], { y: 0, autoAlpha: 1, duration: 1.1, stagger: 0.12 }, 0.6)
     .to($$('.nav > *'), { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.06 }, 0.7);
   return tl;

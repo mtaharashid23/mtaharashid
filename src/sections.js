@@ -1,7 +1,7 @@
-// Section behaviours that are not the WebGL stages: manifesto word fill,
+// Section behaviours: manifesto word fill, the front/back split stage,
 // the record's parallax years, the Karachi clock with the visitor's offset.
 import { gsap, ScrollTrigger } from './motion.js';
-import { $, $$, reduceMotion, isDesktop, bus } from './env.js';
+import { $, $$, reduceMotion, isDesktop } from './env.js';
 import { sound } from './sound.js';
 
 function wrapWords(node, out) {
@@ -133,9 +133,9 @@ export function initAbout() {
   const photo = $('#aboutPhoto');
   if (!photo) return;
   const pic = $('picture', photo);
-  if (reduceMotion) { bus.emit('about:revealed'); return; }
+  if (reduceMotion) return;
   gsap.set(pic, { clipPath: 'inset(100% 0 0 0)' });
-  gsap.to(pic, { clipPath: 'inset(0% 0 0 0)', duration: 1.5, ease: 'expoOut', scrollTrigger: { trigger: photo, start: 'top 80%', once: true }, onComplete: () => bus.emit('about:revealed') });
+  gsap.to(pic, { clipPath: 'inset(0% 0 0 0)', duration: 1.5, ease: 'expoOut', scrollTrigger: { trigger: photo, start: 'top 80%', once: true } });
 }
 
 export function initCopyEmail() {

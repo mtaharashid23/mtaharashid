@@ -7,7 +7,7 @@ const watch = process.argv.includes('--watch');
 const opts = {
   entryPoints: ['src/main.js'],
   bundle: true,
-  splitting: true,           // src/gl/index.js (Three.js) becomes its own chunk, loaded after first paint
+  splitting: true,           // dynamic imports become their own hashed chunk
   minify: !watch,
   sourcemap: watch ? 'inline' : false,
   format: 'esm',

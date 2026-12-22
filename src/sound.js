@@ -1,13 +1,13 @@
 // Sound: synthesised with the Web Audio API, no files. Opt-in, created inside a
 // user gesture, paused when the tab hides, and reactive: the ambient bed opens
-// with scroll velocity, the lens hums with pointer speed, UI gets ticks.
+// with scroll velocity, UI gets ticks.
 import { store, bus, reduceMotion, clamp } from './env.js';
 
 const KEY = 'mtbr-sound';
 const AC = window.AudioContext || window.webkitAudioContext;
 
 let ctx = null, master = null, noiseBuf = null;
-let amb = null, hum = null;
+let amb = null;
 let lastTick = 0;
 
 const now = () => ctx.currentTime;
@@ -52,14 +52,6 @@ function createContext() {
   lfo.connect(lfoGain).connect(bed.gain);
   [oscA, oscB, oscC, noise, lfo].forEach((n) => n.start());
   amb = { filter, bed, nGain, level: 0.2 };
-
-  // lens hum: a quiet sawtooth that follows pointer speed while the x-ray is on
-  const hOsc = ctx.createOscillator(); hOsc.type = 'sawtooth'; hOsc.frequency.value = 55;
-  const hFilter = ctx.createBiquadFilter(); hFilter.type = 'lowpass'; hFilter.frequency.value = 160; hFilter.Q.value = 2;
-  const hGain = ctx.createGain(); hGain.gain.value = 0;
-  hOsc.connect(hFilter).connect(hGain).connect(master);
-  hOsc.start();
-  hum = { osc: hOsc, filter: hFilter, gain: hGain };
 }
 
 function blip(f0, f1, dur, vol, type = 'sine') {
@@ -107,7 +99,7 @@ export const sound = {
   },
   toggle() { return this.enabled ? (this.disable(), false) : this.enable(); },
   ready() { return !!ctx && this.enabled && ctx.state === 'running'; },
-  _debug() { return { ctx, master, amb, hum }; },
+  _debug() { return { ctx, master, amb }; },
   tick() {
     if (!this.ready()) return;
     const t = performance.now(); if (t - lastTick < 45) return; lastTick = t;
@@ -116,8 +108,6 @@ export const sound = {
   click() { if (!this.ready()) return; blip(230, 80, 0.12, 0.16); burst(0.035, 0.06, 2400); },
   whoosh() { if (!this.ready()) return; burst(0.34, 0.15, 320, 'bandpass', 2600); },
   chime() { if (!this.ready()) return; blip(587, 587, 0.7, 0.07); setTimeout(() => this.ready() && blip(880, 880, 0.9, 0.06), 90); },
-  open() { if (!this.ready()) return; burst(0.42, 0.12, 260, 'bandpass', 3200); blip(160, 70, 0.3, 0.08); },
-  close() { if (!this.ready()) return; burst(0.3, 0.09, 2600, 'bandpass', 260); },
 };
 
 export function initSound() {
@@ -141,14 +131,6 @@ export function initSound() {
     const v = clamp(0, 1, Math.abs(vel));
     target(amb.filter.frequency, 300 + v * 1500, 0.12);
     target(amb.nGain.gain, 0.12 + v * 0.35, 0.12);
-  });
-  // lens hum follows the x-ray
-  bus.on('lens', (l) => {
-    if (!sound.ready()) return;
-    const sp = clamp(0, 1, l.speed * 0.9);
-    target(hum.gain.gain, l.strength * (0.015 + sp * 0.06), 0.06);
-    target(hum.osc.frequency, 52 + sp * 38, 0.08);
-    target(hum.filter.frequency, 140 + sp * 420, 0.08);
   });
   // UI: ticks on hover, thud on click (delegated, fine pointers only for hover)
   document.addEventListener('pointerover', (e) => {

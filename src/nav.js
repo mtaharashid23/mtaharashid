@@ -38,10 +38,6 @@ export function initNav() {
     });
   });
 
-  // the body paints the ground behind transparent GL sections: light while About is in view
-  const about = $('#about');
-  if (about) ScrollTrigger.create({ trigger: about, start: 'top bottom', end: 'bottom top', onToggle: (self) => html.classList.toggle('page-light', self.isActive) });
-
   // mobile menu
   const menu = $('#menu');
   const burger = $('#navBurger');

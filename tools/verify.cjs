@@ -69,14 +69,14 @@ print(${JSON.stringify(out)}, S.size)
   fs.mkdirSync(OUT, { recursive: true });
   const onlyMode = args.only;
   for (const f of fs.readdirSync(OUT)) {
-    if (!onlyMode || f.startsWith(onlyMode + '-') || f === `_sheet-${onlyMode}.png` || (onlyMode === 'desktop' && /^_sheet-(works|sections)\.png$/.test(f))) fs.rmSync(path.join(OUT, f), { force: true });
+    if (!onlyMode || f.startsWith(onlyMode + '-') || f === `_sheet-${onlyMode}.png` || (onlyMode === 'desktop' && f === '_sheet-sections.png')) fs.rmSync(path.join(OUT, f), { force: true });
   }
   const srv = await serve();
   const CSP = args.csp ? JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers[0].headers.find((h) => h.key === 'Content-Security-Policy').value : null;
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   const only = args.only;
-  const url = `http://127.0.0.1:${PORT}/index.html?gl=force`;
+  const url = `http://127.0.0.1:${PORT}/index.html`;
 
   const attach = (page, tag) => {
     if (CSP) page.route('**/*', async (route) => { try { const r = await route.fetch(); const headers = { ...r.headers(), 'content-security-policy': CSP }; await route.fulfill({ response: r, headers }); } catch (e) { route.abort(); } });
@@ -108,50 +108,11 @@ print(${JSON.stringify(out)}, S.size)
     await page.mouse.move(700, 520);
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(OUT, 'desktop-hero.png') });
-    // x-ray probes: over the portrait, then over the name
-    const pr = await page.evaluate(() => { const r = document.querySelector('#portraitFrame').getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.42 }; });
-    for (let i = 0; i < 14; i++) { await page.mouse.move(pr.x - 60 + i * 9, pr.y + Math.sin(i) * 20); await page.waitForTimeout(40); }
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(OUT, 'desktop-xray-portrait.png') });
-    const nr = await page.evaluate(() => { const r = document.querySelector('#heroLine1').getBoundingClientRect(); return { x: r.left + r.width * 0.35, y: r.top + r.height * 0.5 }; });
-    for (let i = 0; i < 14; i++) { await page.mouse.move(nr.x - 80 + i * 10, nr.y + Math.cos(i) * 10); await page.waitForTimeout(40); }
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(OUT, 'desktop-xray-name.png') });
     await page.mouse.move(700, 860);
     await page.waitForTimeout(500);
     const shots = await walk(page, 'desktop', { steps: 16 });
-    // works probes: scroll the first plane to the middle, hover it, open the case, next, close; hover an archive row
-    const probe = [];
     const scrollToMid = async (sel) => { const y = await page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return window.scrollY + r.top + r.height / 2 - window.innerHeight / 2; }, sel); await page.evaluate((y) => { const l = window.__mtbr && window.__mtbr.scroll.lenis; if (l) l.scrollTo(y, { immediate: true, force: true }); else window.scrollTo(0, y); }, y); await page.waitForTimeout(1400); };
-    await scrollToMid('.work-item:nth-child(1) .work-media');
-    await page.waitForTimeout(800);
-    const m1 = await page.evaluate(() => { const r = document.querySelector('.work-item:nth-child(1) .work-media').getBoundingClientRect(); return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.5 }; });
-    for (let i = 0; i < 12; i++) { await page.mouse.move(m1.x - 40 + i * 8, m1.y + Math.sin(i) * 12); await page.waitForTimeout(40); }
-    await page.waitForTimeout(600);
-    probe.push(path.join(OUT, 'desktop-work-hover.png')); await page.screenshot({ path: probe[probe.length - 1] });
-    await page.mouse.click(m1.x, m1.y);
-    await page.waitForTimeout(450);
-    probe.push(path.join(OUT, 'desktop-case-morph.png')); await page.screenshot({ path: probe[probe.length - 1] });
-    await page.waitForTimeout(1600);
-    probe.push(path.join(OUT, 'desktop-case-open.png')); await page.screenshot({ path: probe[probe.length - 1] });
-    await page.evaluate(() => document.getElementById('caseScroll').scrollTo({ top: 900 }));
-    await page.waitForTimeout(700);
-    probe.push(path.join(OUT, 'desktop-case-scrolled.png')); await page.screenshot({ path: probe[probe.length - 1] });
-    await page.evaluate(() => document.getElementById('caseScroll').scrollTo({ top: 99999 }));
-    await page.waitForTimeout(700);
-    probe.push(path.join(OUT, 'desktop-case-end.png')); await page.screenshot({ path: probe[probe.length - 1] });
-    await page.click('#caseNext');
-    await page.waitForTimeout(1800);
-    probe.push(path.join(OUT, 'desktop-case-next.png')); await page.screenshot({ path: probe[probe.length - 1] });
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(1500);
-    probe.push(path.join(OUT, 'desktop-case-closed.png')); await page.screenshot({ path: probe[probe.length - 1] });
-    await scrollToMid('#archiveList');
-    const a1 = await page.evaluate(() => { const r = document.querySelector('.archive-row').getBoundingClientRect(); return { x: r.left + 120, y: r.top + r.height / 2 }; });
-    await page.mouse.move(a1.x, a1.y); await page.waitForTimeout(900);
-    probe.push(path.join(OUT, 'desktop-archive-hover.png')); await page.screenshot({ path: probe[probe.length - 1] });
-    await sheet(probe, path.join(OUT, '_sheet-works.png'), 3, 700);
-    // sections probes: split stage at four progress points, record focus, about x-ray, contact copy, 404
+    // sections probes: split stage at four progress points, record focus, about photo, contact copy, 404
     const sec = [];
     const stackTop = await page.evaluate(() => window.scrollY + document.getElementById('stack').getBoundingClientRect().top);
     for (const p of [0.08, 0.3, 0.55, 0.95]) {
@@ -163,19 +124,16 @@ print(${JSON.stringify(out)}, S.size)
     sec.push(path.join(OUT, 'desktop-record-focus.png')); await page.screenshot({ path: sec[sec.length - 1] });
     await scrollToMid('#aboutPhoto');
     await page.waitForTimeout(1800);
-    const ar = await page.evaluate(() => { const r = document.querySelector('#aboutPhoto picture').getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.4 }; });
-    for (let i = 0; i < 12; i++) { await page.mouse.move(ar.x - 40 + i * 8, ar.y + Math.sin(i) * 12); await page.waitForTimeout(40); }
-    await page.waitForTimeout(700);
-    sec.push(path.join(OUT, 'desktop-about-xray.png')); await page.screenshot({ path: sec[sec.length - 1] });
+    sec.push(path.join(OUT, 'desktop-about.png')); await page.screenshot({ path: sec[sec.length - 1] });
     await scrollToMid('.contact-row');
     await page.waitForTimeout(600);
     const cb = await page.$('.copy'); if (cb) { await cb.click(); await page.waitForTimeout(400); }
     sec.push(path.join(OUT, 'desktop-contact-copy.png')); await page.screenshot({ path: sec[sec.length - 1] });
-    await page.goto(url.replace('index.html?gl=force', '404.html'), { waitUntil: 'load' });
+    await page.goto(url.replace('index.html', '404.html'), { waitUntil: 'load' });
     await page.waitForTimeout(1600);
     sec.push(path.join(OUT, 'desktop-404.png')); await page.screenshot({ path: sec[sec.length - 1] });
     await sheet(sec, path.join(OUT, '_sheet-sections.png'), 3, 700);
-    await sheet([path.join(OUT, 'desktop-loader-a.png'), path.join(OUT, 'desktop-loader-b.png'), path.join(OUT, 'desktop-loader-c.png'), path.join(OUT, 'desktop-enter-mid.png'), path.join(OUT, 'desktop-hero.png'), path.join(OUT, 'desktop-xray-portrait.png'), path.join(OUT, 'desktop-xray-name.png'), ...shots], path.join(OUT, '_sheet-desktop.png'), 4, 560);
+    await sheet([path.join(OUT, 'desktop-loader-a.png'), path.join(OUT, 'desktop-loader-b.png'), path.join(OUT, 'desktop-loader-c.png'), path.join(OUT, 'desktop-enter-mid.png'), path.join(OUT, 'desktop-hero.png'), ...shots], path.join(OUT, '_sheet-desktop.png'), 4, 560);
     await ctx.close();
   }
 
@@ -190,20 +148,6 @@ print(${JSON.stringify(out)}, S.size)
     await page.waitForTimeout(3200);
     await page.screenshot({ path: path.join(OUT, 'mobile-hero.png') });
     const shots = await walk(page, 'mobile', { steps: 18, wheel: false, settle: 900 });
-    // mobile works probes: scroll the first plane to the middle, tap it, screenshot the case, close
-    const y1 = await page.evaluate(() => { const r = document.querySelector('.work-item:nth-child(1) .work-media').getBoundingClientRect(); return window.scrollY + r.top + r.height / 2 - window.innerHeight / 2; });
-    await page.evaluate((y) => { const l = window.__mtbr && window.__mtbr.scroll.lenis; if (l) l.scrollTo(y, { immediate: true, force: true }); else window.scrollTo(0, y); }, y1);
-    await page.waitForTimeout(1600);
-    shots.push(path.join(OUT, 'mobile-work-mid.png')); await page.screenshot({ path: shots[shots.length - 1] });
-    await page.tap('.work-item:nth-child(1) .work-media');
-    await page.waitForTimeout(2200);
-    shots.push(path.join(OUT, 'mobile-case.png')); await page.screenshot({ path: shots[shots.length - 1] });
-    await page.evaluate(() => document.getElementById('caseScroll').scrollTo({ top: 700 }));
-    await page.waitForTimeout(600);
-    shots.push(path.join(OUT, 'mobile-case-2.png')); await page.screenshot({ path: shots[shots.length - 1] });
-    await page.tap('#caseClose');
-    await page.waitForTimeout(1500);
-    shots.push(path.join(OUT, 'mobile-case-closed.png')); await page.screenshot({ path: shots[shots.length - 1] });
     await sheet([path.join(OUT, 'mobile-loader.png'), path.join(OUT, 'mobile-hero.png'), ...shots], path.join(OUT, '_sheet-mobile.png'), 7, 240);
     await ctx.close();
   }

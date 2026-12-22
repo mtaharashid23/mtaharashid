@@ -14,13 +14,6 @@ const safe = (storage) => ({
 export const store = safe(window.localStorage);
 export const session = safe(window.sessionStorage);
 
-export function supportsWebGL() {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch (e) { return false; }
-}
-
 // A tiny event bus so modules stay decoupled (sound listens to scroll, cursor, etc.).
 const listeners = new Map();
 export const bus = {

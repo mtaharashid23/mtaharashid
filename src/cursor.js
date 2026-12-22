@@ -1,7 +1,7 @@
 // Custom cursor (fine pointers only). It is a state indicator, not decoration:
-// it becomes the x-ray lens marker over WebGL surfaces and a "view" label over work.
+// the ring opens over anything that can be clicked.
 import { gsap } from './motion.js';
-import { $, $$, finePointer, reduceMotion, bus } from './env.js';
+import { $, $$, finePointer, reduceMotion } from './env.js';
 
 export const pointer = { x: -9999, y: -9999, has: false, speed: 0 };
 let lastX = 0, lastY = 0, lastT = 0;
@@ -24,7 +24,6 @@ export function initCursor() {
   document.body.classList.add('has-cursor');
   const xTo = gsap.quickTo(el, 'x', { duration: 0.32, ease: 'power3' });
   const yTo = gsap.quickTo(el, 'y', { duration: 0.32, ease: 'power3' });
-  const label = $('.cursor-label', el);
   let hidden = true;
   window.addEventListener('pointermove', (e) => {
     xTo(e.clientX); yTo(e.clientY);
@@ -34,24 +33,8 @@ export function initCursor() {
   window.addEventListener('pointerdown', () => el.classList.add('is-down'));
   window.addEventListener('pointerup', () => el.classList.remove('is-down'));
 
-  let state = '';
-  const setState = (next, text) => {
-    if (next === state && (text || '') === label.textContent) return;
-    el.classList.remove('is-link', 'has-label', 'is-xray');
-    if (next) el.classList.add(next);
-    label.textContent = text || '';
-    state = next;
-    bus.emit('cursor', next);
-  };
   document.addEventListener('pointerover', (e) => {
-    const t = e.target;
-    const labelled = t.closest('[data-cursor-label]');
-    const xray = t.closest('[data-xray]');
-    const link = t.closest('a, button, [data-cursor]');
-    if (labelled) setState('has-label', labelled.dataset.cursorLabel);
-    else if (xray) setState('is-xray', 'x-ray');
-    else if (link) setState('is-link');
-    else setState('');
+    el.classList.toggle('is-link', !!e.target.closest('a, button, [data-cursor]'));
   });
   el.classList.add('is-hidden');
 }

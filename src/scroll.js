@@ -1,5 +1,5 @@
 // Lenis smooth scroll wired into the GSAP ticker, plus a normalised velocity bus
-// that the hero type, the work planes, the grain and the sound all read from.
+// that the hero type, the nav and the sound read from.
 import Lenis from 'lenis';
 import { gsap, ScrollTrigger } from './motion.js';
 import { $, $$, clamp, bus, reduceMotion } from './env.js';
